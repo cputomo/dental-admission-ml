@@ -1,0 +1,18 @@
+# Settings for the analysis. Change a setting here, not in the code.
+
+# Which data to analyse: "synthetic" (public, made by
+# scripts/make_synthetic_data.py) or "real" (the private cohort spreadsheets
+# in data/raw/real/, see metadata/sources.tsv).
+dataset: synthetic
+
+# The tidy student table of each dataset (one row per student).
+students:
+  synthetic: data/raw/synthetic/students.tsv
+  real: data/processed/real/students.tsv
+
+# The synthetic data: same columns and grade counts as the real data
+# (metadata/paper-table1.tsv). A different seed gives a different table, and
+# its checksum no longer matches metadata/checksums.sha256.
+synthetic:
+  seed: 7501
+  n_students: 286
