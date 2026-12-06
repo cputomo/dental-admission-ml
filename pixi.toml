@@ -26,4 +26,6 @@ pyyaml = ">=6.0.3,<7"
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
 # `reproduce` must rebuild every result from the raw data with one command.
 # The lessons replace this placeholder with real steps.
-reproduce = { cmd = "python -c \"print('Nothing to reproduce yet: add your steps to the reproduce task in pixi.toml')\"", description = "Rebuild all results from raw data" }
+get-data = { cmd = "python scripts/get_data.py", description = "Make the synthetic data if needed and verify its checksum" }
+evaluate = { cmd = "python scripts/evaluate.py paper && python scripts/evaluate.py repeated && python scripts/evaluate.py correlations", depends-on = ["get-data"], description = "Run the analysis: the paper's split, the repeated splits, the correlations" }
+reproduce = { depends-on = [{ task = "evaluate" }], description = "Rebuild every result from the synthetic data" }
