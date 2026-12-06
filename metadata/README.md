@@ -49,3 +49,11 @@ SUBJECT is one of `anatomy`, `physiology`, `biochemistry` and
 `oral_biology` (Year 1, Professional I Exam) and `pathology`,
 `microbiology`, `pharmacology` and `dental_material_science` (Year 2,
 Professional II Exam).
+
+## cohorts.tsv and raw-columns.tsv
+
+The layout of the real spreadsheets, read by `scripts/merge_cohorts.py`.
+`cohorts.tsv`: one row per cohort, with the file name and the number of
+rows above the header in each sheet (`skip_sociodemo`, `skip_preuni`,
+`skip_pro1`, `skip_pro2`), as in the original notebooks. `raw-columns.tsv`:
+which column of which sheet becomes which column of the tidy table.
