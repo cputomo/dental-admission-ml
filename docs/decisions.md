@@ -30,3 +30,14 @@ Choices made while rebuilding the analysis of Lestari et al. (2024), and why.
 - 2026-11-30: Added a baseline that always predicts the most common grade of
   the training set (fitted before SMOTE), to show what the admission
   variables add.
+- 2026-11-30: Same `pixi.lock`, same seeds, different processor: results of
+  single splits differ between macOS (Apple silicon), Linux arm64 and Linux
+  x86_64. On the synthetic data, 11 of the 40 rows of `paper.tsv` differ
+  between macOS and Linux x86_64 (accuracy by up to 0.02), mostly logistic
+  regression, whose unfinished optimisation magnifies the last-digit
+  differences of the numerical libraries; SMOTE gives identical training
+  sets everywhere. Means over 100 splits differ by at most 0.0034, so the
+  conclusions hold. On the real data, Linux x86_64 (as Colab) reproduces
+  all 32 accuracies of Table 4, macOS 31 (Microbiology LR 0.31 instead of
+  0.34). We report summaries over many splits, and say which system a
+  single-split number comes from.
