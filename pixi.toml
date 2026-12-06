@@ -29,3 +29,7 @@ check = { cmd = "python --version && quarto --version", description = "Check tha
 get-data = { cmd = "python scripts/get_data.py", description = "Make the synthetic data if needed and verify its checksum" }
 evaluate = { cmd = "python scripts/evaluate.py paper && python scripts/evaluate.py repeated && python scripts/evaluate.py correlations", depends-on = ["get-data"], description = "Run the analysis: the paper's split, the repeated splits, the correlations" }
 reproduce = { depends-on = [{ task = "evaluate" }], description = "Rebuild every result from the synthetic data" }
+get-real-data = { cmd = "python scripts/get_data.py real", description = "Verify the private cohort spreadsheets in data/raw/real/" }
+merge-cohorts = { cmd = "python scripts/merge_cohorts.py", depends-on = ["get-real-data"], description = "Merge the real spreadsheets into one tidy table" }
+evaluate-real = { cmd = "python scripts/evaluate.py paper --dataset real", depends-on = ["merge-cohorts"], description = "Run the paper's protocol on the real data (local only)" }
+compare-to-paper = { cmd = "python scripts/compare_to_paper.py", depends-on = ["evaluate-real"], description = "Compare the real-data results with Table 4 of the paper" }
