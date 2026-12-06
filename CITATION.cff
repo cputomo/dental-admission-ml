@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Predicting dental student grades from pre-university results"
+abstract: "A reproducible, privacy-safe rebuild of Lestari et al. (2024): predicting pre-clinical dental grades from pre-university results"
+type: software
+authors:
+  - given-names: "Chandra Prasetyo"
+    family-names: "Utomo"
+    email: "cputomo.ae@gmail.com"
+    orcid: "https://orcid.org/0000-0001-5123-311X"
+repository-code: "https://github.com/cputomo/dental-admission-ml"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-06"
