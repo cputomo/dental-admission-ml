@@ -5,7 +5,7 @@ name = "dental-admission-ml"
 description = "A reproducible, privacy-safe rebuild of Lestari et al. (2024): predicting pre-clinical dental grades from pre-university results"
 authors = ["Chandra Prasetyo Utomo <cputomo.ae@gmail.com>"]
 channels = ["conda-forge", "bioconda"]
-platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
+platforms = ["linux-64", "osx-arm64"]
 version = "0.1.0"
 
 [dependencies]
