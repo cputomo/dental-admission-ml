@@ -86,3 +86,7 @@ MIT, see `LICENSE`.
 ---
 Project layout generated from the Reproducible and Open Science project template
 (<https://github.com/khan-lab/cbio7501-f26/tree/main/templates/cookiecutter-repro-project>).
+## Get the data
+
+    pixi run python scripts/get_data.py          # synthetic data, made and checked
+    pixi run python scripts/get_data.py real     # real data: checks your private copy
