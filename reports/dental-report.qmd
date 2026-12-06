@@ -1,0 +1,206 @@
+---
+title: "Predicting dental students' grades from pre-university results"
+subtitle: "A reproducible rebuild of Lestari et al. (2024)"
+author: "Chandra Prasetyo Utomo"
+date: today
+format:
+  html:
+    embed-resources: true
+    toc: true
+    code-fold: true
+    code-tools: true
+execute:
+  warning: false
+bibliography: references.bib
+jupyter: python3
+---
+
+```{python}
+#| tags: [parameters]
+# Which data this report describes: "synthetic" (public, the default) or
+# "real" (private). Change it without editing the report:
+#   quarto render reports/dental-report.qmd -P dataset:real
+dataset = "synthetic"
+```
+
+```{python}
+#| label: setup
+import platform
+import sys
+
+import matplotlib
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+import sklearn
+
+from scripts.compare_to_paper import compare
+from scripts.dentalml import MODEL_NAMES, load_config, load_students
+
+config = load_config()
+students = load_students(config["students"][dataset])
+subjects = config["subjects"]
+features = config["features"]
+paper_models = ["lr", "dt", "rf", "svm"]
+label = {s: s.replace("_", " ").capitalize() for s in subjects}
+
+paper_split = pd.read_csv(f"results/{dataset}/paper.tsv", sep="\t")
+table1 = pd.read_csv("metadata/paper-table1.tsv", sep="\t", index_col="subject")
+table4 = pd.read_csv("metadata/paper-table4.tsv", sep="\t")
+```
+
+```{python}
+#| output: asis
+if dataset == "synthetic":
+    print("""::: {.callout-warning title="Synthetic data"}
+This version of the report uses the **synthetic** students made by
+`scripts/make_synthetic_data.py`. They have the real data's columns and the
+paper's grade counts, but they are not real students: the numbers show that
+the analysis runs, not how well real grades can be predicted. The same report
+for the real (private) data is made with `pixi run reproduce-real`.
+:::""")
+else:
+    print("""::: {.callout-important title="Real data: do not share this file"}
+This version of the report uses the **real** student records. It contains
+only summaries, but it is made from personal data under ethics approval
+IREC 2022-001: keep it with the data, not in Git or on the web.
+:::""")
+```
+
+## Question
+
+Can pre-university results predict dental students' grades in the
+pre-clinical years? @lestari2024 trained four models (logistic regression,
+decision tree, random forest and support vector machine) on four admission
+variables, on one random 60/40 split of the students, and reported
+accuracies from 0.29 to 0.57. This report reruns that analysis and asks:
+**are the paper's accuracies and model rankings stable when its single split
+is replaced by many stratified splits?**
+
+
+## Data
+
+```{python}
+#| label: data-counts
+complete = {s: students.dropna(subset=features + [f"grade_{s}"]) for s in subjects}
+counts = pd.DataFrame({s: complete[s][f"grade_{s}"].value_counts() for s in subjects}).T[["A", "B", "C", "F"]]
+counts = counts.fillna(0).astype(int)
+same_as_paper = (counts == table1.loc[subjects, ["A", "B", "C", "F"]]).all(axis=1)
+n_year = {year: len(complete[table1.index[table1["year"] == year][0]]) for year in (1, 2)}
+b_share = counts["B"] / counts.sum(axis=1)
+```
+
+The `{python} dataset` table has `{python} len(students)` students in
+`{python} students["cohort"].nunique()` cohorts. The models use the
+`{python} len(features)` admission variables (`{python} ", ".join(features)`)
+of the students whose records are complete: `{python} n_year[1]` students
+for the Year 1 subjects and `{python} n_year[2]` for Year 2. The grade counts
+equal those in the paper's Table 1 for `{python} int(same_as_paper.sum())` of
+`{python} len(subjects)` subjects (@tbl-grades). B is the most common grade
+in every subject, with `{python} f"{100 * b_share.min():.0f}"`% to
+`{python} f"{100 * b_share.max():.0f}"`% of the students (@fig-grades), so a
+model that always predicts B is already right that often. Few students fail:
+the F grade has between `{python} int(counts["F"].min())` and
+`{python} int(counts["F"].max())` students per subject, which is why the paper
+oversampled the training data with SMOTE [@chawla2002].
+
+```{python}
+#| label: tbl-grades
+#| tbl-cap: "Students per grade (A 75–100%, B 60–74%, C 50–59%, F below 50%) among those with complete records, and whether the counts equal Table 1 of the paper."
+counts.assign(total=counts.sum(axis=1), **{"same as paper": same_as_paper.map({True: "yes", False: "no"})}).rename(index=label)
+```
+
+```{python}
+#| label: fig-grades
+#| fig-cap: "Share of students per grade in each subject, among those with complete records."
+#| fig-alt: "Horizontal stacked bar chart, one bar per subject (eight subjects). Each bar is split into the shares of grades A, B, C and F. B is the largest part of every bar, between about 42 and 62 percent; F is a thin slice of at most about 8 percent."
+shares = counts.div(counts.sum(axis=1), axis=0)[["F", "C", "B", "A"]]
+colors = {"F": "#c0392b", "C": "#e59866", "B": "#5dade2", "A": "#1f618d"}
+fig, ax = plt.subplots(figsize=(7, 3.6))
+left = np.zeros(len(shares))
+for grade in shares.columns:
+    ax.barh([label[s] for s in shares.index], shares[grade], left=left, color=colors[grade], label=grade)
+    left += shares[grade].to_numpy()
+ax.invert_yaxis()
+ax.set_xlabel("Share of students")
+ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
+ax.legend(ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18))
+fig.tight_layout()
+plt.show()
+```
+
+
+## The paper's protocol: one split
+
+The rebuild follows the original notebooks step by step
+(`scripts/dentalml.py`, settings in `config/config.yaml`): one random 60/40
+split that is not stratified (seed `{python} config["paper_protocol"]["seed"]`),
+SMOTE on the training set, the four models with the notebooks' settings
+[@pedregosa2011; @lemaitre2017], and macro-averaged metrics on the test set.
+We add one model the paper did not have: a baseline that ignores the
+admission variables and always predicts the most common grade of the
+training set.
+
+```{python}
+#| label: tbl-paper-split
+#| tbl-cap: "Test accuracy of each model on the paper's single split. The last column is the baseline that always predicts the most common grade."
+acc = paper_split.pivot(index="subject", columns="model", values="accuracy").loc[subjects, paper_models + ["majority"]]
+acc.rename(index=label, columns={m: MODEL_NAMES[m] for m in acc.columns}).round(2)
+```
+
+```{python}
+#| label: paper-split-summary
+best_model_acc = acc[paper_models].max(axis=1)
+beats_baseline = int((best_model_acc > acc["majority"] + 1e-9).sum())
+```
+
+On this split, the best of the four models has a higher accuracy than the
+baseline in `{python} beats_baseline` of `{python} len(subjects)` subjects
+(@tbl-paper-split).
+
+```{python}
+#| output: asis
+if dataset == "real":
+    check = compare(paper_split, table4)
+    n_match, n_all = int(check["match"].sum()), len(check)
+    acc_check = check[check["metric"] == "accuracy"]
+    wrong = check[~check["match"]][["subject", "model"]].drop_duplicates()
+    cells = ", ".join(f"{label[r.subject]} {r.model.upper()}" for r in wrong.itertuples())
+    print(f"""### Does the rebuild reproduce the paper?
+
+On the real data, {n_match} of {n_all} values of the paper's Table 4
+(accuracy, macro precision, recall, F1, false positive rate and log loss of
+32 models) come out exactly as printed in the paper, after the paper's
+rounding (`scripts/compare_to_paper.py`). Accuracy matches for
+{int(acc_check['match'].sum())} of {len(acc_check)} models. The values
+that differ belong to: {cells or 'none'}. Logistic regression stops
+after scikit-learn's default 100 iterations, before it converges, so its
+result depends on the numerical libraries and the processor: this report
+ran on {platform.system()} {platform.machine()} (see `docs/decisions.md`).
+""")
+else:
+    print("""### Does the rebuild reproduce the paper?
+
+That check needs the real data: run `pixi run compare-to-paper`, or render
+this report with `-P dataset:real`. On the synthetic data the numbers cannot
+be compared with the paper.
+""")
+```
+
+
+## Software
+
+```{python}
+#| label: versions
+print(f"{platform.system()} {platform.machine()}; Python {sys.version.split()[0]}, pandas {pd.__version__}, scikit-learn {sklearn.__version__}, matplotlib {matplotlib.__version__}")
+lr = paper_split[paper_split["model"] == "lr"]
+print(f"Logistic regression converged for {lr['converged'].sum()} of {len(lr)} subjects on the paper's split (max_iter = {config['model_params']['lr']['max_iter']}).")
+```
+
+The exact versions of every package are in `pixi.lock`; the decisions made
+in the rebuild are in `docs/decisions.md`.
+
+## References
+
+::: {#refs}
+:::
