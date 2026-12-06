@@ -1,0 +1,21 @@
+column	sheet	raw_column
+age	sociodemo	AGE DURING ADMISSION
+total_sem	preuni	TOTAL_SEM
+average_cgpa	preuni	AVERAGE_CGPA
+final_cgpa	preuni	FINAL_CGPA
+mark_anatomy	pro1	ANATOMY MARK
+grade_anatomy	pro1	GRADING
+mark_physiology	pro1	PHYSIOLOGY MARK
+grade_physiology	pro1	GRADING.1
+mark_biochemistry	pro1	BIOCHEMISTRY MARK
+grade_biochemistry	pro1	GRADING.2
+mark_oral_biology	pro1	ORAL BIOLOGY MARK
+grade_oral_biology	pro1	GRADING.3
+mark_pathology	pro2	PATHOLOGY MARK
+grade_pathology	pro2	GRADING
+mark_microbiology	pro2	MICROBIOLOGY MARK
+grade_microbiology	pro2	GRADING.1
+mark_pharmacology	pro2	PHARMACOLOGY MARK
+grade_pharmacology	pro2	GRADING.2
+mark_dental_material_science	pro2	DENTAL MATERIAL SCIENCE MARK
+grade_dental_material_science	pro2	GRADING.3

@@ -5,7 +5,7 @@ name = "dental-admission-ml"
 description = "A reproducible, privacy-safe rebuild of Lestari et al. (2024): predicting pre-clinical dental grades from pre-university results"
 authors = ["Chandra Prasetyo Utomo <cputomo.ae@gmail.com>"]
 channels = ["conda-forge", "bioconda"]
-platforms = ["linux-64", "osx-arm64", "osx-64", "win-64"]
+platforms = ["linux-64", "osx-arm64"]
 version = "0.1.0"
 
 [dependencies]
@@ -16,9 +16,20 @@ ipykernel = ">=7"
 pandas = ">=2"
 matplotlib = ">=3.9"
 papermill = ">=2.6"   # Quarto needs it for report parameters (-P)
+scikit-learn = ">=1.9.1,<2"
+imbalanced-learn = ">=0.14.2,<0.15"
+scipy = ">=1.18.1,<2"
+openpyxl = ">=3.1.5,<4"
+pyyaml = ">=6.0.3,<7"
 
 [tasks]
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
 # `reproduce` must rebuild every result from the raw data with one command.
 # The lessons replace this placeholder with real steps.
-reproduce = { cmd = "python -c \"print('Nothing to reproduce yet: add your steps to the reproduce task in pixi.toml')\"", description = "Rebuild all results from raw data" }
+get-data = { cmd = "python scripts/get_data.py", description = "Make the synthetic data if needed and verify its checksum" }
+evaluate = { cmd = "python scripts/evaluate.py paper && python scripts/evaluate.py repeated && python scripts/evaluate.py correlations", depends-on = ["get-data"], description = "Run the analysis: the paper's split, the repeated splits, the correlations" }
+reproduce = { depends-on = [{ task = "evaluate" }], description = "Rebuild every result from the synthetic data" }
+get-real-data = { cmd = "python scripts/get_data.py real", description = "Verify the private cohort spreadsheets in data/raw/real/" }
+merge-cohorts = { cmd = "python scripts/merge_cohorts.py", depends-on = ["get-real-data"], description = "Merge the real spreadsheets into one tidy table" }
+evaluate-real = { cmd = "python scripts/evaluate.py paper --dataset real", depends-on = ["merge-cohorts"], description = "Run the paper's protocol on the real data (local only)" }
+compare-to-paper = { cmd = "python scripts/compare_to_paper.py", depends-on = ["evaluate-real"], description = "Compare the real-data results with Table 4 of the paper" }

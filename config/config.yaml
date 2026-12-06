@@ -16,3 +16,55 @@ students:
 synthetic:
   seed: 7501
   n_students: 286
+
+# Input variables (pre-university results) and the eight subjects to predict.
+features: [age, total_sem, average_cgpa, final_cgpa]
+subjects:
+  - anatomy
+  - physiology
+  - biochemistry
+  - oral_biology
+  - pathology
+  - microbiology
+  - pharmacology
+  - dental_material_science
+
+# Models: the paper's four, plus a baseline that always predicts the most
+# common grade of the training set (it uses no input variable at all).
+models: [lr, dt, rf, svm, majority]
+
+# Model settings, as in the original notebooks. lr max_iter 100 is
+# scikit-learn's default; it stops before the optimiser converges (see
+# docs/decisions.md).
+model_params:
+  lr: {max_iter: 100}
+  dt: {max_depth: 5}
+  rf: {max_depth: 5}
+  svm: {gamma: auto}
+
+# SMOTE oversampling of the training set, per subject: the number of
+# neighbours the notebooks used, or null for no SMOTE (Oral Biology).
+smote_k_neighbors:
+  anatomy: 5
+  physiology: 5
+  biochemistry: 1
+  oral_biology: null
+  pathology: 5
+  microbiology: 1
+  pharmacology: 1
+  dental_material_science: 1
+
+# The paper's protocol: one random 60/40 split, not stratified, seed 2022
+# for the split, SMOTE and the models.
+paper_protocol:
+  test_size: 0.4
+  seed: 2022
+  stratify: false
+
+# The question of this project: the same models on many stratified 60/40
+# splits (seeds first_seed, first_seed + 1, ...).
+repeated_splits:
+  test_size: 0.4
+  n_repeats: 100
+  first_seed: 1
+  stratify: true
