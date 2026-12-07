@@ -68,8 +68,7 @@ Expected on the synthetic data (the report computes these): the middle 95%
 of the splits span a median of 18 percentage points of accuracy; the best
 of the four models beats the most-common-grade baseline on 11% to 12% of the
 splits; macro-F1 is 0.26 for the best model and 0.17 for the baseline
-(averages over subjects). These agree on macOS (Apple silicon), Linux arm64
-and Linux x86_64. Values of single splits do not always agree between these
+(averages over subjects). These agree on macOS (Apple silicon) and Linux x86_64. Values of single splits do not always agree between these
 systems, even with the same `pixi.lock` (see `docs/decisions.md`).
 
 On the real data, 191 of the 192 values in Table 4 of the paper, including
