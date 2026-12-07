@@ -45,6 +45,8 @@ paper_models = ["lr", "dt", "rf", "svm"]
 label = {s: s.replace("_", " ").capitalize() for s in subjects}
 
 paper_split = pd.read_csv(f"results/{dataset}/paper.tsv", sep="\t")
+repeated = pd.read_csv(f"results/{dataset}/repeated.tsv", sep="\t")
+correlations = pd.read_csv(f"results/{dataset}/correlations.tsv", sep="\t")
 table1 = pd.read_csv("metadata/paper-table1.tsv", sep="\t", index_col="subject")
 table4 = pd.read_csv("metadata/paper-table4.tsv", sep="\t")
 ```
@@ -76,7 +78,6 @@ variables, on one random 60/40 split of the students, and reported
 accuracies from 0.29 to 0.57. This report reruns that analysis and asks:
 **are the paper's accuracies and model rankings stable when its single split
 is replaced by many stratified splits?**
-
 
 ## Data
 
@@ -128,7 +129,6 @@ ax.legend(ncol=4, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.18)
 fig.tight_layout()
 plt.show()
 ```
-
 
 ## The paper's protocol: one split
 
@@ -187,14 +187,134 @@ be compared with the paper.
 """)
 ```
 
+## Many splits instead of one
+
+```{python}
+#| label: repeated-summary
+n_splits = repeated["seed"].nunique()
+models_only = repeated[repeated["model"].isin(paper_models)]
+summary = (models_only.groupby(["subject", "model"])["accuracy"]
+           .agg(mean="mean", low=lambda v: v.quantile(0.025), high=lambda v: v.quantile(0.975)))
+summary["width"] = summary["high"] - summary["low"]
+baseline = repeated[repeated["model"] == "majority"].groupby("subject")["accuracy"].mean()
+
+# which model has the highest accuracy on each split (ties share the win)
+best = models_only.groupby(["subject", "seed"])["accuracy"].transform("max")
+winners = models_only[np.isclose(models_only["accuracy"], best)].copy()
+winners["share"] = 1 / winners.groupby(["subject", "seed"])["model"].transform("count")
+wins = winners.groupby(["subject", "model"])["share"].sum().unstack(fill_value=0).reindex(columns=paper_models, fill_value=0) / n_splits
+
+# the winners of the paper's split, and how often they win on other splits
+paper_acc = paper_split[paper_split["model"].isin(paper_models)].pivot(index="subject", columns="model", values="accuracy")
+paper_winner = {s: list(paper_acc.columns[np.isclose(paper_acc.loc[s], paper_acc.loc[s].max())]) for s in subjects}
+paper_winner_wins = pd.Series({s: wins.loc[s, paper_winner[s]].sum() for s in subjects})
+
+# does the best model beat the baseline on each split?
+best_acc = models_only.groupby(["subject", "seed"])["accuracy"].max()
+base_acc = repeated[repeated["model"] == "majority"].set_index(["subject", "seed"])["accuracy"].reindex(best_acc.index)
+beat = best_acc > base_acc + 1e-9
+beat_share = beat.groupby("subject").mean()
+
+f1 = repeated.groupby(["subject", "model"])["f1"].mean().unstack()
+best_f1 = f1[paper_models].max(axis=1)
+
+
+def points(share):
+    n = round(100 * share)
+    return f"{n} percentage point{'' if n == 1 else 's'}"
+
+
+gaps = paper_acc.apply(lambda row: np.sort(row.to_numpy())[-1] - np.sort(row.to_numpy())[-2], axis=1)
+```
+
+We repeated the analysis on `{python} n_splits` stratified 60/40 splits
+(seeds `{python} config["repeated_splits"]["first_seed"]` to
+`{python} config["repeated_splits"]["first_seed"] + n_splits - 1`). Each
+split keeps the grade proportions of the whole table in the training and
+the test set; everything else is the paper's protocol.
+
+The accuracy of the same model on the same subject changes from split to
+split: the middle 95% of the splits span a median of
+`{python} points(summary['width'].median())` (@fig-repeated,
+@tbl-repeated). On the paper's split, the best model was ahead of the
+second-best by a median of `{python} points(gaps.median())`: a ranking on
+one split mostly reflects which students ended up in the test set.
+
+```{python}
+#| label: fig-repeated
+#| fig-cap: "Test accuracy of each model on the repeated stratified splits (grey dots, one per split; the box shows the middle 50%). Orange diamonds: the paper's single split. Dashed line: the baseline that always predicts the most common grade."
+#| fig-alt: "Eight small panels, one per subject, each with four box plots of test accuracy (LR, DT, RF, SVM) over the repeated splits. In every panel the boxes of the four models overlap, and the dots of one model spread over about 15 to 30 percentage points. An orange diamond per model marks the paper's single split; it falls inside the spread of the dots. A dashed horizontal line marks the most-common-grade baseline: it lies above most dots in seven panels and level with the highest boxes in Oral biology."
+fig, axes = plt.subplots(2, 4, figsize=(9, 5.2), sharey=True)
+rng = np.random.default_rng(0)  # only spreads the dots sideways
+for ax, subject in zip(axes.flat, subjects):
+    part = models_only[models_only["subject"] == subject]
+    values = [part.loc[part["model"] == m, "accuracy"].to_numpy() for m in paper_models]
+    ax.boxplot(values, widths=0.55, showfliers=False, medianprops={"color": "black"})
+    for i, v in enumerate(values, start=1):
+        ax.scatter(i + rng.uniform(-0.18, 0.18, len(v)), v, s=4, color="grey", alpha=0.35, zorder=0)
+    ax.scatter(range(1, 5), [paper_acc.loc[subject, m] for m in paper_models], marker="D", s=28, color="#e67e22", zorder=3)
+    ax.axhline(baseline[subject], linestyle="--", color="#555555", linewidth=1)
+    ax.set_title(label[subject], fontsize=9)
+    ax.set_xticks(range(1, 5), [m.upper() for m in paper_models], fontsize=8)
+    ax.grid(axis="y", alpha=0.3)
+for ax in axes[:, 0]:
+    ax.set_ylabel("Test accuracy")
+fig.tight_layout()
+plt.show()
+```
+
+```{python}
+#| label: tbl-repeated
+#| tbl-cap: "Mean test accuracy over the repeated splits, with the range of the middle 95% of splits. Baseline: always the most common grade of the training set."
+cells = summary.apply(lambda r: f"{r['mean']:.2f} ({r['low']:.2f}–{r['high']:.2f})", axis=1).unstack()
+cells = cells.loc[subjects, paper_models].rename(columns={m: MODEL_NAMES[m] for m in paper_models})
+cells["Baseline"] = baseline.loc[subjects].round(2)
+cells.rename(index=label)
+```
+
+@tbl-ranking shows, for each subject, how often each model has the highest
+accuracy, and how often the best model beats the baseline.
+
+```{python}
+#| label: tbl-ranking
+#| tbl-cap: "How often each model has the highest accuracy among the four (ties share the win), the winner on the paper's split, and how often the best model beats the most-common-grade baseline."
+ranking = (100 * wins).round(0).astype(int).astype(str) + "%"
+ranking = ranking.loc[subjects].rename(columns={m: MODEL_NAMES[m] for m in paper_models})
+ranking["Winner on paper's split"] = [", ".join(m.upper() for m in paper_winner[s]) for s in subjects]
+ranking["Best model beats baseline"] = [f"{100 * beat_share[s]:.0f}%" for s in subjects]
+ranking.rename(index=label)
+```
+
+**Answer.** On the `{python} dataset` data, the winner of one split wins
+only `{python} f"{100 * paper_winner_wins.median():.0f}"`% of the other
+splits (median over subjects), so the paper's ranking of the models does
+not carry over to other splits of the same students. The best of the four
+models beats the most-common-grade baseline on
+`{python} f"{100 * beat_share.mean():.0f}"`% of the splits. Accuracy
+favours the baseline, which is never wrong about the most common grade and
+always wrong about the others. On macro-averaged F1, which counts each grade
+equally, the best model of each subject scores
+`{python} f"{best_f1.mean():.2f}"` on average and the baseline
+`{python} f"{f1['majority'].mean():.2f}"`: the models do use the admission
+variables, but they predict the grade of an individual student poorly.
+
+## Correlation with pre-university CGPA
+
+```{python}
+#| label: tbl-correlations
+#| tbl-cap: "Pearson correlation between pre-university CGPA and the subject mark (students with complete records). The paper's value was computed in SPSS; which CGPA it used is not reported."
+r = correlations.pivot(index="subject", columns="cgpa", values="r").loc[subjects]
+r["paper"] = table4.groupby("subject")["r"].first().loc[subjects]
+r.rename(index=label, columns={"final_cgpa": "final CGPA", "average_cgpa": "average CGPA", "paper": "paper (r)"}).round(2)
+```
 
 ## Software
 
 ```{python}
 #| label: versions
 print(f"{platform.system()} {platform.machine()}; Python {sys.version.split()[0]}, pandas {pd.__version__}, scikit-learn {sklearn.__version__}, matplotlib {matplotlib.__version__}")
-lr = paper_split[paper_split["model"] == "lr"]
-print(f"Logistic regression converged for {lr['converged'].sum()} of {len(lr)} subjects on the paper's split (max_iter = {config['model_params']['lr']['max_iter']}).")
+lr = repeated[repeated["model"] == "lr"]
+print(f"Logistic regression converged on {100 * lr['converged'].mean():.0f}% of the repeated splits (max_iter = {config['model_params']['lr']['max_iter']}).")
 ```
 
 The exact versions of every package are in `pixi.lock`; the decisions made
