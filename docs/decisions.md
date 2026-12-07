@@ -31,7 +31,7 @@ Choices made while rebuilding the analysis of Lestari et al. (2024), and why.
   the training set (fitted before SMOTE), to show what the admission
   variables add.
 - 2026-11-30: Same `pixi.lock`, same seeds, different processor: results of
-  single splits differ between macOS (Apple silicon), Linux arm64 and Linux
+  single splits differ between macOS (Apple silicon) and Linux
   x86_64. On the synthetic data, 11 of the 40 rows of `paper.tsv` differ
   between macOS and Linux x86_64 (accuracy by up to 0.02), mostly logistic
   regression, whose unfinished optimisation magnifies the last-digit
