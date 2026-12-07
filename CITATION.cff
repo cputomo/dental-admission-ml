@@ -1,14 +1,33 @@
 cff-version: 1.2.0
-message: "If you use this work, please cite it as below."
-title: "Predicting dental student grades from pre-university results"
-abstract: "A reproducible, privacy-safe rebuild of Lestari et al. (2024): predicting pre-clinical dental grades from pre-university results"
+message: "If you use this work, please cite it as below, and cite the paper it rebuilds."
+title: "Predicting dental student grades from pre-university results: a reproducible rebuild"
+abstract: "A reproducible, privacy-safe rebuild of Lestari et al. (2024): machine learning predictions of pre-clinical dental grades from pre-university results, with synthetic data and a repeated-split stability analysis."
 type: software
 authors:
   - given-names: "Chandra Prasetyo"
     family-names: "Utomo"
-    email: "cputomo.ae@gmail.com"
+    email: "chandra.utomo@mbzuai.ac.ae"
     orcid: "https://orcid.org/0000-0001-5123-311X"
 repository-code: "https://github.com/cputomo/dental-admission-ml"
 license: MIT
-version: 0.1.0
-date-released: "2026-12-06"
+version: 1.0.0
+date-released: "2026-12-07"
+keywords:
+  - reproducibility
+  - dental education
+  - machine learning
+  - synthetic data
+references:
+  - type: article
+    title: "Artificial intelligence to predict pre-clinical dental student academic performance based on pre-university results: A preliminary study"
+    authors:
+      - family-names: "Lestari"
+        given-names: "Widya"
+      - name: "et al."
+    journal: "Journal of Dental Education"
+    volume: 88
+    issue: 12
+    start: 1681
+    end: 1695
+    year: 2024
+    doi: "10.1002/jdd.13673"
