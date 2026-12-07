@@ -1,0 +1,93 @@
+# Predicting dental students' grades: the analysis as a Snakemake workflow.
+#
+# One job per protocol and subject: the paper's single split, the repeated
+# stratified splits, and the correlations. Settings come from
+# config/config.yaml; the dataset is chosen there or on the command line:
+#
+#   pixi run run-snakemake                              # synthetic data
+#   pixi run snakemake --cores 4 --config dataset=real  # real data (private)
+
+import csv
+
+
+configfile: "config/config.yaml"
+
+
+DATASET = config["dataset"]
+SUBJECTS = config["subjects"]
+PROTOCOLS = ["paper", "repeated", "correlations"]
+CODE = ["scripts/evaluate.py", "scripts/dentalml.py"]
+with open("metadata/cohorts.tsv") as fh:
+    SPREADSHEETS = [row["file"] for row in csv.DictReader(fh, delimiter="\t")]
+
+
+wildcard_constraints:
+    dataset="synthetic|real",
+    protocol="|".join(PROTOCOLS),
+    subject="|".join(SUBJECTS),
+
+
+def settings(wildcards):
+    """The settings a job depends on: when one changes, Snakemake reruns it."""
+    s = wildcards.subject
+    used = {
+        "features": config["features"],
+        "smote": config["smote_k_neighbors"][s],
+        "models": config["models"],
+        "model_params": config["model_params"],
+    }
+    if wildcards.protocol == "paper":
+        used["split"] = config["paper_protocol"]
+    elif wildcards.protocol == "repeated":
+        used["split"] = config["repeated_splits"]
+    else:
+        used = {"features": config["features"]}
+    return used
+
+
+rule all:
+    default_target: True
+    input:
+        expand("results/{dataset}/{protocol}.tsv", dataset=DATASET, protocol=PROTOCOLS),
+
+
+rule merge_cohorts:
+    input:
+        sheets=expand("data/raw/real/{file}", file=SPREADSHEETS),
+        layout=["metadata/cohorts.tsv", "metadata/raw-columns.tsv"],
+        code="scripts/merge_cohorts.py",
+    output:
+        config["students"]["real"],
+    log:
+        "results/real/logs/merge_cohorts.log",
+    shell:
+        "python scripts/merge_cohorts.py {output} > {log} 2>&1"
+
+
+rule evaluate:
+    input:
+        students=lambda wc: config["students"][wc.dataset],
+        code=CODE,
+    output:
+        "results/{dataset}/{protocol}/{subject}.tsv",
+    log:
+        "results/{dataset}/logs/{protocol}/{subject}.log",
+    params:
+        settings=settings,
+    shell:
+        "python scripts/evaluate.py {wildcards.protocol} --subject {wildcards.subject}"
+        " --dataset {wildcards.dataset} --out {output} > {log} 2>&1"
+
+
+rule combine:
+    input:
+        expand("results/{{dataset}}/{{protocol}}/{subject}.tsv", subject=SUBJECTS),
+    output:
+        "results/{dataset}/{protocol}.tsv",
+    run:
+        # header of the first table, then the rows of every table, unchanged
+        with open(output[0], "w") as out:
+            for i, path in enumerate(input):
+                with open(path) as fh:
+                    lines = fh.readlines()
+                out.writelines(lines if i == 0 else lines[1:])
