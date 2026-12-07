@@ -27,8 +27,8 @@ snakefmt = ">=2.1.0,<3"
 
 [tasks]
 check = { cmd = "python --version && quarto --version", description = "Check that the tools work" }
-# `reproduce` must rebuild every result from the raw data with one command.
-# The lessons replace this placeholder with real steps.
+# `reproduce` rebuilds every result from the synthetic data with one command;
+# the tasks ending in -real do the same with the private data (local only).
 get-data = { cmd = "python scripts/get_data.py", description = "Make the synthetic data if needed and verify its checksum" }
 get-real-data = { cmd = "python scripts/get_data.py real", description = "Verify the private cohort spreadsheets in data/raw/real/" }
 reproduce = { depends-on = [{ task = "report" }], description = "Rebuild every result and the report from the synthetic data" }

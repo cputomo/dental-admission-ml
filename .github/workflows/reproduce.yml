@@ -4,6 +4,7 @@
 #
 # From the Reproducible and Open Science project template (MIT). Copy it into
 # any project that has a pixi.toml with a `reproduce` task.
+
 name: Reproduce
 
 on:
@@ -24,6 +25,9 @@ jobs:
         with:
           pixi-version: v0.83.0
           locked: true   # fail if pixi.lock does not match pixi.toml
+
+      - name: Citation file is valid
+        run: pixi exec cffconvert --validate -i CITATION.cff
 
       - name: Rebuild every result from raw data
         run: pixi run reproduce

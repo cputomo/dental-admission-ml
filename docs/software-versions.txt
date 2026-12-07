@@ -1,0 +1,16 @@
+Name              Version  Build                     Size  Kind   Source
+graphviz          14.1.2   hec8c438_0            2.12 MiB  conda  https://conda.anaconda.org/conda-forge
+imbalanced-learn  0.14.2   pyhd8ed1ab_0        140.65 KiB  conda  https://conda.anaconda.org/conda-forge
+ipykernel         7.4.0    pyhdba7688_0        139.66 KiB  conda  https://conda.anaconda.org/conda-forge
+jupyterlab        4.6.7    pyhd8ed1ab_0         13.09 MiB  conda  https://conda.anaconda.org/conda-forge
+matplotlib        3.11.2   py313h8db8848_1      14.64 KiB  conda  https://conda.anaconda.org/conda-forge
+openpyxl          3.1.5    py313heac1f56_5     475.68 KiB  conda  https://conda.anaconda.org/conda-forge
+pandas            2.3.3    py313h7d16b84_2      13.26 MiB  conda  https://conda.anaconda.org/conda-forge
+papermill         2.7.0    pyhd8ed1ab_0         69.24 KiB  conda  https://conda.anaconda.org/conda-forge
+python            3.13.18  h7ab1b9b_101_cp313   11.44 MiB  conda  https://conda.anaconda.org/conda-forge
+pyyaml            6.0.3    py313h0984dbd_4     199.48 KiB  conda  https://conda.anaconda.org/conda-forge
+quarto            1.11.9   h067315b_0           23.62 MiB  conda  https://conda.anaconda.org/conda-forge
+scikit-learn      1.9.1    np2py313h5f8ca6b_1    9.14 MiB  conda  https://conda.anaconda.org/conda-forge
+scipy             1.18.1   py313h74a773a_5      14.01 MiB  conda  https://conda.anaconda.org/conda-forge
+snakefmt          2.1.0    pyhdfd78af_0         49.94 KiB  conda  https://conda.anaconda.org/bioconda
+snakemake         9.27.2   hdfd78af_0           11.07 KiB  conda  https://conda.anaconda.org/bioconda
