@@ -1,4 +1,6 @@
-# Predicting dental student grades from pre-university results
+[![DOI](https://sandbox.zenodo.org/badge/github/1477002061.svg)](https://handle.test.datacite.org/10.5072/zenodo.656245)
+
+# Predicting dental student grades from pre-university results# Predicting dental student grades from pre-university results
 
 A reproducible, privacy-safe rebuild of Lestari et al. (2024). Can four
 admission variables (age, average and final pre-university CGPA, number of
