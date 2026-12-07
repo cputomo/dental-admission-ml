@@ -41,3 +41,10 @@ Choices made while rebuilding the analysis of Lestari et al. (2024), and why.
   all 32 accuracies of Table 4, macOS 31 (Microbiology LR 0.31 instead of
   0.34). We report summaries over many splits, and say which system a
   single-split number comes from.
+- 2026-11-30: Repeated splits are stratified, so every training set has
+  enough students of each grade for SMOTE: without stratification, SMOTE
+  fails on some splits (the Break it of lesson 09). The paper's single split
+  is kept as it was, not stratified.
+- 2026-11-30: The paper's correlations (r, computed in SPSS) could not be
+  reproduced: Pearson r of the final or the average CGPA with the mark, or
+  with the grade, gives other values. We report r for both CGPAs.
