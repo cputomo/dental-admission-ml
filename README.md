@@ -1,6 +1,6 @@
 [![DOI](https://sandbox.zenodo.org/badge/github/1477002061.svg)](https://handle.test.datacite.org/10.5072/zenodo.656245)
 
-# Predicting dental student grades from pre-university results# Predicting dental student grades from pre-university results
+# Predicting dental student grades from pre-university results
 
 A reproducible, privacy-safe rebuild of Lestari et al. (2024). Can four
 admission variables (age, average and final pre-university CGPA, number of
@@ -21,7 +21,7 @@ Lestari W, Abdullah AS, Amin AMA, et al. (2024). Artificial intelligence to
 predict pre-clinical dental student academic performance based on
 pre-university results: A preliminary study. *Journal of Dental Education*
 88(12):1681–1695. <https://doi.org/10.1002/jdd.13673>. Original code: eight
-Colab notebooks, <https://github.com/YARSIAICenter/AI_Education>.
+Colab notebooks, <https://github.com/YARSIAICenter/AI_Education> (now private).
 
 ## Reproduce the results
 
