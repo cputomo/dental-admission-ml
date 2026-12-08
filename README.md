@@ -1,4 +1,4 @@
-[![DOI](https://sandbox.zenodo.org/badge/github/1477002061.svg)](https://handle.test.datacite.org/10.5072/zenodo.656245)
+[![DOI](https://sandbox.zenodo.org/badge/github/1477002061.svg)](https://handle.test.datacite.org/10.5072/zenodo.656886)
 
 # Predicting dental student grades from pre-university results
 
